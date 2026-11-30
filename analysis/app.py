@@ -29,12 +29,22 @@ SIDE = st.query_params.get("side", "") == "1"
 st.set_page_config(page_title="대구 버스 배차 재배분 추천", page_icon="🚌", layout="wide",
                    initial_sidebar_state="collapsed" if VIEW else "expanded")
 st.markdown("""<style>
-.block-container{padding-top:1.6rem;padding-bottom:1rem}
+.block-container{padding-top:3.6rem;padding-bottom:1rem}
 .head{font-size:1.35rem;font-weight:700;margin:.2rem 0 .1rem}
 .sub{color:#52514e;font-size:.95rem;margin-bottom:.6rem}
 [data-testid="stMetricValue"]{font-size:1.9rem}
 [data-testid="stMetricLabel"] p{font-size:.95rem}
 </style>""", unsafe_allow_html=True)
+
+
+import streamlit.components.v1 as components  # noqa: E402
+
+components.html("""<script>
+const d = window.parent.document;
+d.documentElement.lang = 'ko'; d.documentElement.setAttribute('translate', 'no');
+d.body.classList.add('notranslate');
+if (!d.querySelector('meta[name=google]')) { const m = d.createElement('meta'); m.name = 'google'; m.content = 'notranslate'; d.head.appendChild(m); }
+</script>""", height=0)
 
 
 @st.cache_resource
@@ -62,7 +72,8 @@ od = pd.read_csv(P.parent / "tago_route_order.csv", dtype={"sttn_id": str, "rout
 od["nodeord"] = pd.to_numeric(od.nodeord); od[["lat", "lon"]] = od[["lat", "lon"]].apply(pd.to_numeric)
 
 # ---------------------------------------------------------------- 사이드바 (담당자 조건)
-st.sidebar.header("추천 조건")
+st.sidebar.header("조건 선택")
+st.sidebar.caption("공통 조건: 세 화면 모두에 반영")
 def nice(k):
     for a, b in [("(7-9시)", "(07∼09시)"), ("(5-7시)", "(05∼07시)"), ("(9-17시)", "(09∼17시)")]:
         k = k.replace(a, b)
@@ -72,6 +83,9 @@ def nice(k):
 slot = st.sidebar.selectbox("시간대 (평일)", list(E.SLOTS), format_func=nice)
 H = E.SLOTS[slot]
 types = st.sidebar.multiselect("노선 유형", ["간선", "지선", "급행", "순환"], default=["간선"])
+st.sidebar.divider()
+st.sidebar.markdown("**② 재배분 추천 조건**")
+st.sidebar.caption("아래 값을 바꾸면 ② 재배분 추천 화면이 다시 계산됩니다")
 n_moves = st.sidebar.slider("옮길 운행 횟수(최대)", 0, 30, 10)
 min_keep = st.sidebar.slider("감회 노선 최소 유지(%)", 60, 100, 80, 5) / 100
 max_hw = st.sidebar.slider("감회 후 배차간격 상한(분)", 10, 60, 20, 5)
